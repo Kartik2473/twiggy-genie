@@ -1,7 +1,6 @@
-cat > README.md <<'EOF'
 # Twiggy Genie 🍔
 
-AI-powered food ordering assistant that lets users discover restaurants, explore menus, manage carts, preview orders and track orders through natural language.
+An AI-powered food ordering assistant that lets users discover restaurants, explore menus, manage carts, preview orders and track orders using natural language.
 
 ## Tech Stack
 - Python 3.12
@@ -19,43 +18,37 @@ AI-powered food ordering assistant that lets users discover restaurants, explore
 - Cart management
 - Order preview and confirmation
 - Order tracking and cancellation
-- MCP tools for external AI assistant integration
+- Eight MCP tools for external AI assistant integration
 
 ## Project Structure
-- `backend/` – API, authentication, database, commerce logic and MCP server
-- `frontend/` – Streamlit user interface
-- `backend/data/` – Restaurant, dish and intent datasets
+- `backend/` - API, authentication, database, commerce logic and MCP server
+- `frontend/` - Streamlit user interface
+- `backend/data/` - Restaurant, dish and intent datasets
 
 ## Local Setup
 
 1. Clone the repository:
-
    `git clone https://github.com/Kartik2473/twiggy-genie.git`
 
 2. Enter the project directory:
-
    `cd twiggy-genie`
 
-3. Create and activate a virtual environment:
-
+3. Create a virtual environment:
    `python -m venv .venv`
 
+4. Activate it:
    macOS/Linux: `source .venv/bin/activate`
 
-4. Install dependencies:
-
+5. Install dependencies:
    `pip install -r requirements.txt`
 
-5. Create `.env` and add your Gemini API key:
-
+6. Create a `.env` file with:
    `GEMINI_API_KEY=your_gemini_api_key`
 
-6. Start the backend:
-
+7. Start the backend:
    `uvicorn backend.main:app --reload`
 
-7. Start the frontend in another terminal:
-
+8. Start the frontend in another terminal:
    `streamlit run frontend/app.py`
 
 ## MCP Endpoint
@@ -76,8 +69,7 @@ AI-powered food ordering assistant that lets users discover restaurants, explore
 See `.env.example` for the required configuration.
 
 ## Security
-Never commit API keys, access tokens, or local database files.
+Never commit API keys, access tokens or local database files.
 
 ## Project Status
-Working prototype. See `ARCHITECTURE.md` for system design and implementation trade-offs.
-EOF
+Working prototype. Backend is deployed; frontend deployment is in progress.
