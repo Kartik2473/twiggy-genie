@@ -1,4 +1,4 @@
-import sys
+import os
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -14,8 +14,7 @@ from backend.agent import run_agent
 # CONFIGURATION
 # --------------------------------------------------
 
-API_URL = "http://127.0.0.1:8000"
-
+API_URL = os.getenv("API_URL", "https://twiggy-genie-ta23.onrender.com")
 st.set_page_config(
     page_title="Twiggy Genie",
     page_icon="🍔",
