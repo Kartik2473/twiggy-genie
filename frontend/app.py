@@ -1,4 +1,5 @@
 import os
+import sys
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -14,7 +15,11 @@ from backend.agent import run_agent
 # CONFIGURATION
 # --------------------------------------------------
 
-API_URL = os.getenv("API_URL", "https://twiggy-genie-ta23.onrender.com")
+API_URL = os.getenv(
+    "API_URL",
+    "https://twiggy-genie-ta23.onrender.com"
+).rstrip("/")
+
 st.set_page_config(
     page_title="Twiggy Genie",
     page_icon="🍔",
@@ -34,6 +39,8 @@ DEFAULT_STATE = {
     "cart": None,
     "preview": None,
     "last_order": None,
+    "restaurants": [],
+    "selected_restaurant": None,
 }
 
 for key, value in DEFAULT_STATE.items():
@@ -61,7 +68,7 @@ def api_request(method, endpoint, data=None, params=None):
             json=data,
             params=params,
             headers=headers,
-            timeout=20
+            timeout=30
         )
 
         try:
@@ -76,7 +83,12 @@ def api_request(method, endpoint, data=None, params=None):
 
     except requests.exceptions.ConnectionError:
         return False, {
-            "detail": "Backend is not running. Start FastAPI on port 8000."
+            "detail": "Unable to connect to the backend. Please try again."
+        }
+
+    except requests.exceptions.Timeout:
+        return False, {
+            "detail": "The backend request timed out. Please try again."
         }
 
     except requests.exceptions.RequestException as error:
@@ -84,11 +96,17 @@ def api_request(method, endpoint, data=None, params=None):
 
 
 def show_error(result):
-    st.error(
-        result.get("detail")
-        or result.get("message")
-        or str(result)
-    )
+
+    if isinstance(result, dict):
+        message = (
+            result.get("detail")
+            or result.get("message")
+            or str(result)
+        )
+    else:
+        message = str(result)
+
+    st.error(message)
 
 
 # --------------------------------------------------
@@ -119,12 +137,16 @@ def login():
             key="login_password"
         )
 
-        if st.button("Login", use_container_width=True):
+        if st.button(
+            "Login",
+            use_container_width=True
+        ):
 
             if not email or not password:
                 st.warning("Enter your email and password.")
 
             else:
+
                 success, result = api_request(
                     "POST",
                     "/api/auth/login",
@@ -135,9 +157,12 @@ def login():
                 )
 
                 if success:
+
                     st.session_state.token = result.get("token")
                     st.session_state.user = result
+
                     st.rerun()
+
                 else:
                     show_error(result)
 
@@ -145,25 +170,37 @@ def login():
 
         st.subheader("Create your account")
 
-        name = st.text_input("Full Name")
-        email = st.text_input("Email Address")
+        name = st.text_input(
+            "Full Name",
+            key="register_name"
+        )
+
+        email = st.text_input(
+            "Email Address",
+            key="register_email"
+        )
+
         password = st.text_input(
             "Create Password",
-            type="password"
+            type="password",
+            key="register_password"
         )
 
         city = st.text_input(
             "City",
-            value="Pune"
+            value="Pune",
+            key="register_city"
         )
 
         address = st.text_input(
-            "Delivery Address"
+            "Delivery Address",
+            key="register_address"
         )
 
         diet = st.selectbox(
             "Dietary Preference",
-            ["veg", "nonveg", "jain", "eggetarian"]
+            ["veg", "nonveg", "jain", "eggetarian"],
+            key="register_diet"
         )
 
         allergens = st.multiselect(
@@ -176,14 +213,16 @@ def login():
                 "eggs",
                 "nuts",
                 "shellfish"
-            ]
+            ],
+            key="register_allergens"
         )
 
         budget = st.number_input(
             "Default Budget (₹)",
             min_value=100,
             max_value=10000,
-            value=500
+            value=500,
+            key="register_budget"
         )
 
         if st.button(
@@ -192,12 +231,19 @@ def login():
         ):
 
             if not name or not email or not password:
-                st.warning("Complete all required fields.")
+
+                st.warning(
+                    "Complete all required fields."
+                )
 
             elif len(password) < 8:
-                st.warning("Password must contain at least 8 characters.")
+
+                st.warning(
+                    "Password must contain at least 8 characters."
+                )
 
             else:
+
                 success, result = api_request(
                     "POST",
                     "/api/auth/register",
@@ -214,10 +260,16 @@ def login():
                 )
 
                 if success:
+
                     st.session_state.token = result.get("token")
                     st.session_state.user = result
-                    st.success("Account created successfully!")
+
+                    st.success(
+                        "Account created successfully!"
+                    )
+
                     st.rerun()
+
                 else:
                     show_error(result)
 
@@ -242,9 +294,13 @@ def sidebar():
 
     st.sidebar.title("🍔 Twiggy Genie")
 
-    st.sidebar.caption("AI Food Ordering Assistant")
+    st.sidebar.caption(
+        "AI Food Ordering Assistant"
+    )
 
-    st.sidebar.success("You are logged in.")
+    st.sidebar.success(
+        "You are logged in."
+    )
 
     if st.sidebar.button(
         "Logout",
@@ -254,9 +310,13 @@ def sidebar():
 
     st.sidebar.divider()
 
-    st.sidebar.markdown("### Your Preferences")
+    st.sidebar.markdown(
+        "### Your Preferences"
+    )
 
-    if st.sidebar.button("Refresh Profile"):
+    if st.sidebar.button(
+        "Refresh Profile"
+    ):
         st.rerun()
 
     success, profile = api_request(
@@ -298,6 +358,7 @@ def restaurant_page():
     col1, col2 = st.columns(2)
 
     with col1:
+
         cuisine = st.selectbox(
             "Cuisine",
             [
@@ -313,6 +374,7 @@ def restaurant_page():
         )
 
     with col2:
+
         min_rating = st.slider(
             "Minimum Rating",
             0.0,
@@ -341,6 +403,7 @@ def restaurant_page():
             restaurants = result
 
             if isinstance(result, dict):
+
                 restaurants = result.get(
                     "restaurants",
                     result.get("results", [])
@@ -348,13 +411,12 @@ def restaurant_page():
 
             st.session_state.restaurants = restaurants
 
+            st.session_state.selected_restaurant = None
+
         else:
             show_error(result)
 
-    restaurants = st.session_state.get(
-        "restaurants",
-        []
-    )
+    restaurants = st.session_state.restaurants
 
     if restaurants:
 
@@ -367,11 +429,17 @@ def restaurant_page():
                 with col1:
 
                     st.subheader(
-                        restaurant.get("name", "Restaurant")
+                        restaurant.get(
+                            "name",
+                            "Restaurant"
+                        )
                     )
 
                     st.write(
-                        restaurant.get("cuisine", "Cuisine unavailable")
+                        restaurant.get(
+                            "cuisine",
+                            "Cuisine unavailable"
+                        )
                     )
 
                     st.write(
@@ -401,9 +469,7 @@ def restaurant_page():
 
                         st.rerun()
 
-    restaurant_id = st.session_state.get(
-        "selected_restaurant"
-    )
+    restaurant_id = st.session_state.selected_restaurant
 
     if restaurant_id:
 
@@ -423,7 +489,11 @@ def restaurant_page():
             dishes = menu
 
             if isinstance(menu, dict):
-                dishes = menu.get("dishes", menu.get("menu", []))
+
+                dishes = menu.get(
+                    "dishes",
+                    menu.get("menu", [])
+                )
 
             for dish in dishes:
 
@@ -447,6 +517,7 @@ def restaurant_page():
                         )
 
                         if dish.get("allergens"):
+
                             st.caption(
                                 "Allergens: "
                                 + ", ".join(dish["allergens"])
@@ -477,7 +548,11 @@ def restaurant_page():
                             )
 
                             if success:
-                                st.success("Added to cart!")
+
+                                st.success(
+                                    "Added to cart!"
+                                )
+
                             else:
                                 show_error(result)
 
@@ -499,17 +574,20 @@ def cart_page():
     )
 
     if not success:
+
         show_error(result)
         return
 
     st.session_state.cart = result
 
-    items = result.get(
-        "items",
-        []
-    ) if isinstance(result, dict) else []
+    items = (
+        result.get("items", [])
+        if isinstance(result, dict)
+        else []
+    )
 
     if not items:
+
         st.info("Your cart is empty.")
         return
 
@@ -531,7 +609,9 @@ def cart_page():
 
     st.divider()
 
-    st.subheader(f"Total: ₹{total}")
+    st.subheader(
+        f"Total: ₹{total}"
+    )
 
     if st.button(
         "Preview Order",
@@ -544,8 +624,10 @@ def cart_page():
         )
 
         if success:
+
             st.session_state.preview = preview
             st.rerun()
+
         else:
             show_error(preview)
 
@@ -555,7 +637,9 @@ def cart_page():
 
         st.divider()
 
-        st.subheader("Order Preview")
+        st.subheader(
+            "Order Preview"
+        )
 
         st.json(preview)
 
@@ -575,9 +659,11 @@ def cart_page():
             )
 
             if not confirmation_id:
+
                 st.error(
                     "Confirmation ID missing. Preview the order again."
                 )
+
                 return
 
             success, order = api_request(
@@ -593,7 +679,9 @@ def cart_page():
                 st.session_state.last_order = order
                 st.session_state.preview = None
 
-                st.success("Order placed successfully!")
+                st.success(
+                    "Order placed successfully!"
+                )
 
                 st.json(order)
 
@@ -616,7 +704,11 @@ def tracking_page():
     if st.button("Track Order"):
 
         if not order_id:
-            st.warning("Enter an order ID.")
+
+            st.warning(
+                "Enter an order ID."
+            )
+
             return
 
         success, result = api_request(
@@ -625,8 +717,13 @@ def tracking_page():
         )
 
         if success:
-            st.success("Order details")
+
+            st.success(
+                "Order details"
+            )
+
             st.json(result)
+
         else:
             show_error(result)
 
@@ -634,9 +731,13 @@ def tracking_page():
 
         st.divider()
 
-        st.subheader("Recently Placed Order")
+        st.subheader(
+            "Recently Placed Order"
+        )
 
-        st.json(st.session_state.last_order)
+        st.json(
+            st.session_state.last_order
+        )
 
 
 # --------------------------------------------------
@@ -659,7 +760,10 @@ def ai_page():
     for message in st.session_state.messages:
 
         with st.chat_message(message["role"]):
-            st.markdown(message["content"])
+
+            st.markdown(
+                message["content"]
+            )
 
     prompt = st.chat_input(
         "What would you like to eat today?"
@@ -675,11 +779,14 @@ def ai_page():
         )
 
         with st.chat_message("user"):
+
             st.markdown(prompt)
 
         with st.chat_message("assistant"):
 
-            with st.spinner("Twiggy Genie is thinking..."):
+            with st.spinner(
+                "Twiggy Genie is thinking..."
+            ):
 
                 try:
 
@@ -697,7 +804,10 @@ def ai_page():
 
                     if trace:
 
-                        with st.expander("AI Tool Activity"):
+                        with st.expander(
+                            "AI Tool Activity"
+                        ):
+
                             st.json(trace)
 
                     st.session_state.messages.append(
