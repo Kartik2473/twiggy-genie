@@ -1,0 +1,12 @@
+fastapi
+uvicorn[standard]
+sqlalchemy
+pydantic
+python-dotenv
+pandas
+mcp==2.4.1
+pytest
+httpx
+streamlit
+google-genai
+requests
