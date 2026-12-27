@@ -72,4 +72,7 @@ See `.env.example` for the required configuration.
 Never commit API keys, access tokens or local database files.
 
 ## Project Status
+
 Working prototype. Backend is deployed; frontend deployment is in progress.
+
+
